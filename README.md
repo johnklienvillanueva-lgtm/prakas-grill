@@ -55,6 +55,4 @@ This version clearly shows:
 - It’s still frontend-only.  
 - Shows how to run it in Laravel (`php artisan serve`).  
 
-If you want, I can also **add a small “How it works” diagram section** showing the **flow: menu → cart → checkout**, which looks very professional on GitHub.  
 
-Do you want me to add that diagram section?
