@@ -1,23 +1,16 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\POSController;
+use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\MenuController;
+use App\Http\Controllers\ReportController;
 
-// POS page
-Route::get('/pos', function () {
-    return view('pos', ['activePage' => 'pos']);
-})->name('pos');
+Route::get('/', [POSController::class, 'index'])->name('pos');
+Route::get('/pos', [POSController::class, 'index'])->name('pos');
+Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory');
+Route::get('/report', [ReportController::class, 'index'])->name('report');
+Route::get('/menu/fetch', [MenuController::class, 'fetch'])->name('menu.fetch');
 
-// Inventory page
-Route::get('/inventory', function () {
-    return view('pos', ['activePage' => 'inventory']);
-})->name('inventory');
-
-// Sales report page
-Route::get('/report', function () {
-    return view('pos', ['activePage' => 'report']);
-})->name('report');
-
-// Optional: redirect root '/' to /pos
-Route::get('/', function () {
-    return redirect()->route('pos');
-});
+// 🔹 ADD THIS LINE:
+Route::post('/checkout', [POSController::class, 'checkout'])->name('checkout');
