@@ -107,39 +107,127 @@ main.container {
   flex-direction: column;
   gap: 14px;
   position: sticky;
-  top: 90px;
-  height: calc(100vh - 120px);
+  top: 60px;
+  height: fit-content;
   overflow-y: auto;
   border: 1px solid rgba(255,122,24,0.1);
 }
- 
-/* Cart */
-.cart-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid rgba(255,122,24,0.1); }
-.cart-title { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 6px; }
-.cart-list { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; flex: 1; }
+
+/* ✅ Updated Cart Section */
+.cart-header { 
+  display: flex; 
+  justify-content: space-between; 
+  align-items: center; 
+  padding-bottom: 12px; 
+  border-bottom: 1px solid rgba(255,122,24,0.1); 
+}
+.cart-title { 
+  font-weight: 800; 
+  font-size: 15px; 
+  display: flex; 
+  align-items: center; 
+  gap: 6px; 
+}
+
+.cart-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  flex: 1;
+  padding-right: 4px;
+}
+
 .cart-item {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  background: rgba(255,122,24,0.05);
-  padding: 10px; border-radius: 10px; font-size: 13px;
-  border: 1px solid rgba(255,122,24,0.1);
-  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(255,122,24,0.08);
+  padding: 14px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  border: 1px solid rgba(255,122,24,0.15);
+  transition: all 0.25s ease;
 }
-.cart-item:hover { background: rgba(255,122,24,0.1); border-color: rgba(255,122,24,0.2); }
+.cart-item:hover {
+  background: rgba(255,122,24,0.12);
+  transform: translateY(-1px);
+}
+
+.cart-item div:first-child {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.cart-item .item-name {
+  font-weight: 700;
+  color: var(--text);
+}
+.cart-item .item-price {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* 🎨 Updated Quantity Controls Design */
 .qty-controls {
-  display: flex; gap: 4px; align-items: center;
-  background: rgba(0,0,0,0.2);
-  border-radius: 6px; padding: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(255,255,255,0.03);
+  border-radius: 12px;
+  padding: 6px 10px;
+  box-shadow: inset 0 0 8px rgba(0,0,0,0.5);
+  transition: background 0.3s ease;
 }
+
+.qty-controls:hover {
+  background: rgba(255,255,255,0.06);
+}
+
 .qty-controls button {
-  width: 26px; height: 26px;
-  border-radius: 4px; border: 0;
-  background: transparent; color: var(--accent);
-  cursor: pointer; font-weight: 700;
-  transition: all 0.15s;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(145deg, #ff8c32, #ffb46b);
+  color: #121212;
+  font-weight: 900;
+  cursor: pointer;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 10px rgba(255,122,24,0.4);
+  transition: all 0.2s ease;
 }
-.qty-controls button:hover { background: rgba(255,122,24,0.2); }
- 
-.cart-summary { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: linear-gradient(135deg, rgba(255,122,24,0.1), rgba(255,180,107,0.05)); border-radius: 10px; border: 1px solid rgba(255,122,24,0.15); }
+
+.qty-controls button:hover {
+  transform: scale(1.1);
+  filter: brightness(1.1);
+  box-shadow: 0 4px 12px rgba(255,122,24,0.6);
+}
+
+.qty-controls span {
+  font-weight: 800;
+  color: var(--text);
+  min-width: 28px;
+  text-align: center;
+  font-size: 15px;
+  letter-spacing: 0.5px;
+}
+
+.cart-summary { 
+  display: flex; 
+  justify-content: space-between; 
+  align-items: center; 
+  padding: 12px; 
+  background: linear-gradient(135deg, rgba(255,122,24,0.1), rgba(255,180,107,0.05)); 
+  border-radius: 10px; 
+  border: 1px solid rgba(255,122,24,0.15); 
+}
 .cart-total { font-size: 20px; font-weight: 900; color: var(--accent); }
 .cart-actions { display: flex; gap: 8px; flex-direction: column; }
  
@@ -252,4 +340,194 @@ main.container {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
+}
+/* ✅ FORCE-UPDATED Quantity Controls DESIGN */
+.sidebar .cart-list .qty-controls {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+  padding: 6px 10px;
+  box-shadow: inset 0 0 8px rgba(0,0,0,0.5);
+  transition: background 0.3s ease;
+}
+
+.sidebar .cart-list .qty-controls:hover {
+  background: rgba(255,255,255,0.08);
+}
+
+.sidebar .cart-list .qty-controls button {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(145deg, #ff8c32, #ffb46b);
+  color: #121212;
+  font-weight: 900;
+  cursor: pointer;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 10px rgba(255,122,24,0.4);
+  transition: all 0.2s ease;
+}
+
+.sidebar .cart-list .qty-controls button:hover {
+  transform: scale(1.1);
+  filter: brightness(1.1);
+  box-shadow: 0 4px 12px rgba(255,122,24,0.6);
+}
+
+.sidebar .cart-list .qty-controls span {
+  font-weight: 800;
+  color: var(--text);
+  min-width: 28px;
+  text-align: center;
+  font-size: 15px;
+  letter-spacing: 0.5px;
+}
+
+/* ========================
+   🧾 RECEIPT STYLING
+======================== */
+
+.receipt-header {
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.receipt-logo {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.receipt-logo img {
+  width: 80px;
+  height: auto;
+  border-radius: 50%;
+  box-shadow: 0 0 10px rgba(255, 122, 24, 0.3);
+}
+
+.receipt-header h2 {
+  font-weight: 800;
+  margin: 5px 0 0;
+  font-size: 18px;
+  color: var(--accent);
+}
+
+.receipt-header p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.receipt-body {
+  margin: 10px 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.receipt-footer {
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 10px;
+}
+
+/* Print layout */
+@media print {
+  body {
+    background: white;
+    color: black;
+  }
+  .topbar, .nav, .sidebar, .btn, #close-receipt {
+    display: none !important;
+  }
+  #receipt-modal {
+    all: unset;
+    display: block;
+  }
+  .receipt-logo img {
+    width: 70px;
+    box-shadow: none;
+  }
+}
+
+/* ============================
+   🧾 THERMAL RECEIPT PRINT STYLE
+============================ */
+@media print {
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    font-family: 'Courier New', monospace !important;
+    font-size: 12px !important;
+    margin: 0;
+    padding: 0;
+  }
+
+  .topbar, .nav, .sidebar, .btn, .modal-actions {
+    display: none !important;
+  }
+
+  #receipt-modal {
+    all: unset;
+    display: block;
+    width: 100%;
+    text-align: center;
+  }
+
+  .receipt-header {
+    text-align: center;
+    margin-bottom: 8px;
+  }
+
+  .receipt-logo img {
+    width: 60px;
+    height: auto;
+    margin-bottom: 6px;
+    border-radius: 50%;
+  }
+
+  .receipt-header h2 {
+    font-size: 14px;
+    margin: 2px 0;
+    font-weight: 700;
+  }
+
+  .receipt-header p {
+    margin: 0;
+    font-size: 11px;
+  }
+
+  .receipt-body {
+    text-align: left;
+    margin: 6px 0;
+  }
+
+  .receipt-body div {
+    font-size: 12px;
+  }
+
+  .receipt-body hr {
+    border: none;
+    border-top: 1px dashed #000;
+    margin: 4px 0;
+  }
+
+  .receipt-footer {
+    text-align: center;
+    margin-top: 8px;
+    font-size: 11px;
+  }
+
+  /* Optional: reduce page margins for actual receipt printers */
+  @page {
+    margin: 4mm;
+  }
 }

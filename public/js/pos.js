@@ -1,4 +1,4 @@
-// simple pos.js — loads menu, handles cart, checkout
+// pos.js — Final version with logo + styled receipt
 document.addEventListener('DOMContentLoaded', function () {
   const menuGrid = document.getElementById('menu-grid');
   const menuSearch = document.getElementById('menu-search');
@@ -12,9 +12,16 @@ document.addEventListener('DOMContentLoaded', function () {
   const closeReceiptBtn = document.getElementById('close-receipt');
   const printReceiptBtn = document.getElementById('print-receipt');
 
+  // 🆕 Field references for discount, payment, cash & change
+  const discountTypeEl = document.getElementById('discount-type');
+  const paymentTypeEl = document.getElementById('payment-type');
+  const cashTenderedEl = document.getElementById('cash-tendered');
+  const changeEl = document.getElementById('cart-change');
+
   let MENU = [];
   let cart = [];
 
+  // Load menu from backend
   async function fetchMenu() {
     menuGrid.innerHTML = '<div class="loading">Loading menu...</div>';
     try {
@@ -26,6 +33,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
 
+  // Render menu items
   function renderMenu() {
     const q = (menuSearch?.value || '').trim().toLowerCase();
     menuGrid.innerHTML = '';
@@ -34,9 +42,9 @@ document.addEventListener('DOMContentLoaded', function () {
       if (q && !item.name.toLowerCase().includes(q)) return;
       matched++;
       const card = document.createElement('div');
-      card.className = 'menu-card' + (item.stock <= 0 ? ' out-of-stock' : (item.stock <= 5 ? ' low-stock-card' : ''));
+      card.className = 'menu-card' + (item.stock <= 0 ? ' out-of-stock' : '');
       card.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div style="display:flex;justify-content:space-between">
           <div class="title">${item.name}</div>
           ${item.stock === 0 ? '<div class="badge">Out of stock</div>' : ''}
         </div>
@@ -48,14 +56,10 @@ document.addEventListener('DOMContentLoaded', function () {
       }
       menuGrid.appendChild(card);
     });
-    if (q && matched === 0) {
-      const msg = document.createElement('div');
-      msg.className = 'no-results muted';
-      msg.textContent = 'No menu items match your search.';
-      menuGrid.appendChild(msg);
-    }
+    if (q && matched === 0) menuGrid.innerHTML = '<div class="muted">No items found</div>';
   }
 
+  // Add to cart
   function addToCart(id, name, price) {
     const existing = cart.find(c => c.id === id);
     const menuItem = MENU.find(m => m.id === id);
@@ -64,17 +68,17 @@ document.addEventListener('DOMContentLoaded', function () {
       if (existing.qty + 1 > stock) { alert(`Only ${stock} left of ${name}`); return; }
       existing.qty++;
     } else {
-      if (stock <= 0) { alert(`${name} is out of stock`); return; }
       cart.push({ id, name, price, qty: 1 });
     }
     renderCart();
   }
 
+  // Render cart and compute totals
   function renderCart() {
     cartItemsEl.innerHTML = '';
-    let total = 0;
+    let subtotal = 0;
     cart.forEach(item => {
-      total += item.price * item.qty;
+      subtotal += item.price * item.qty;
       const row = document.createElement('div');
       row.className = 'cart-item';
       row.innerHTML = `
@@ -82,132 +86,146 @@ document.addEventListener('DOMContentLoaded', function () {
           <div style="font-weight:700">${item.name}</div>
           <div class="muted small">₱${item.price} each</div>
         </div>
-        <div style="display:flex;align-items:center;gap:8px">
-          <div class="qty-controls">
-            <button class="qty-dec">−</button>
-            <span style="padding:0 8px">${item.qty}</span>
-            <button class="qty-inc">＋</button>
-          </div>
-          <div style="min-width:70px;text-align:right;font-weight:700">₱${(item.price*item.qty).toLocaleString('en-PH')}</div>
+        <div class="qty-controls">
+          <button class="qty-dec">−</button>
+          <span>${item.qty}</span>
+          <button class="qty-inc">＋</button>
         </div>
       `;
       row.querySelector('.qty-dec').addEventListener('click', () => {
-        item.qty--; if (item.qty <= 0) cart = cart.filter(i => i.id !== item.id); renderCart();
+        item.qty--;
+        if (item.qty <= 0) cart = cart.filter(i => i.id !== item.id);
+        renderCart();
       });
       row.querySelector('.qty-inc').addEventListener('click', () => {
         const menuItem = MENU.find(m => m.id === item.id);
         if (menuItem && item.qty + 1 > menuItem.stock) { alert('Insufficient stock'); return; }
-        item.qty++; renderCart();
+        item.qty++;
+        renderCart();
       });
       cartItemsEl.appendChild(row);
     });
 
-    cartTotalEl.textContent = `₱${total.toLocaleString('en-PH')}`;
+    const discountType = discountTypeEl?.value || 'none';
+    const vat = subtotal * 0.12;
+    const discount = (discountType === 'senior' || discountType === 'pwd') ? subtotal * 0.20 : 0;
+    const total = subtotal + vat - discount;
+
+    document.getElementById('cart-subtotal').textContent = `₱${subtotal.toFixed(2)}`;
+    document.getElementById('cart-vat').textContent = `₱${vat.toFixed(2)}`;
+    document.getElementById('cart-discount').textContent = `₱${discount.toFixed(2)}`;
+    cartTotalEl.textContent = `₱${total.toFixed(2)}`;
     cartCountEl.textContent = `${cart.reduce((a,b)=>a+b.qty,0)} items`;
+
+    updateChange(total);
   }
 
+  // Update change display
+  function updateChange(total) {
+    const cash = parseFloat(cashTenderedEl?.value || 0);
+    const change = cash - total;
+    if (changeEl) changeEl.textContent = `₱${change >= 0 ? change.toFixed(2) : '0.00'}`;
+  }
+
+  // Live update change when typing cash
+  cashTenderedEl?.addEventListener('input', () => {
+    const subtotal = parseFloat(document.getElementById('cart-subtotal').textContent.replace(/[₱,]/g, '')) || 0;
+    const vat = subtotal * 0.12;
+    const discountType = discountTypeEl?.value || 'none';
+    const discount = (discountType === 'senior' || discountType === 'pwd') ? subtotal * 0.20 : 0;
+    const total = subtotal + vat - discount;
+    updateChange(total);
+  });
+  discountTypeEl?.addEventListener('change', renderCart);
+
+  // Clear cart
   clearCartBtn?.addEventListener('click', () => { cart = []; renderCart(); });
 
+  // Checkout
   checkoutBtn?.addEventListener('click', async () => {
-    if (cart.length === 0) { 
-        alert('Cart is empty'); 
-        return; 
+    if (cart.length === 0) { alert('Cart is empty'); return; }
+
+    const subtotal = parseFloat(document.getElementById('cart-subtotal').textContent.replace(/[₱,]/g, '')) || 0;
+    const vat = subtotal * 0.12;
+    const discountType = discountTypeEl?.value || 'none';
+    const discount = (discountType === 'senior' || discountType === 'pwd') ? subtotal * 0.20 : 0;
+    const total = subtotal + vat - discount;
+    const paymentType = paymentTypeEl?.value || 'cash';
+    const cashTendered = parseFloat(cashTenderedEl?.value || 0);
+    const changeDue = cashTendered - total;
+
+    if (isNaN(cashTendered) || cashTendered < total) {
+      alert('❌ Insufficient cash!');
+      return;
     }
-    
+
     try {
-        console.log('Sending cart:', cart); // 🔍 debug
-        
-        const token = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-        const res = await fetch('/checkout', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': token
-            },
-            body: JSON.stringify({ cart })
-        });
-        
-        const data = await res.json();
-        console.log('Response:', data); // 🔍 debug
-        
-        if (data.success === true) {
-            // show receipt
-            receiptEl.innerHTML = `<div style="padding:10px">
-                <div style="text-align:center;font-weight:800">PRAKAS GRILL</div>
-                <div style="text-align:center">${new Date().toLocaleString()}</div>
-                <hr>
-                ${cart.map(i=>`<div style="display:flex;justify-content:space-between"><div>${i.name} x${i.qty}</div><div>₱${(i.price*i.qty).toLocaleString('en-PH')}</div></div>`).join('')}
-                <hr>
-                <div style="display:flex;justify-content:space-between;font-weight:700">
-                    <div>Total</div>
-                    <div>₱${cart.reduce((sum,i)=>sum+(i.price*i.qty),0).toLocaleString('en-PH')}</div>
-                </div>
-            </div>`;
-            receiptModal.classList.remove('hidden');
-            cart = [];
-            renderCart();
-            await fetchMenu(); // reload menu to reflect updated stock
-            alert('Checkout successful!'); // ✅ success feedback
-        } else {
-            alert('Checkout failed: ' + (data.message || 'Unknown error'));
-        }
+      const token = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+      const res = await fetch('/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token },
+        body: JSON.stringify({
+          cart,
+          discount_type: discountType,
+          payment_type: paymentType,
+          cash_tendered: cashTendered,
+          change_due: changeDue
+        })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        // ✅ Receipt Layout with Logo
+        receiptEl.innerHTML = `
+          <div class="receipt-header">
+            <div class="receipt-logo">
+              <img src="/images/logo.png" alt="Prakas Grill Logo">
+            </div>
+            <h2>Prakas Grill</h2>
+            <p>Mandaluyong City</p>
+            <p>Contact: Bossing</p>
+            <p>${new Date().toLocaleString()}</p>
+            <hr>
+          </div>
+          <div class="receipt-body">
+            ${cart.map(i=>`
+              <div style="display:flex;justify-content:space-between">
+                <div>${i.name} x${i.qty}</div>
+                <div>₱${(i.price*i.qty).toFixed(2)}</div>
+              </div>`).join('')}
+            <hr>
+            <div style="display:flex;justify-content:space-between"><div>Subtotal</div><div>₱${subtotal.toFixed(2)}</div></div>
+            <div style="display:flex;justify-content:space-between"><div>VAT (12%)</div><div>₱${vat.toFixed(2)}</div></div>
+            <div style="display:flex;justify-content:space-between"><div>Discount</div><div>₱${discount.toFixed(2)}</div></div>
+            <div style="display:flex;justify-content:space-between;font-weight:700"><div>Total</div><div>₱${total.toFixed(2)}</div></div>
+            <div style="display:flex;justify-content:space-between"><div>Cash</div><div>₱${cashTendered.toFixed(2)}</div></div>
+            <div style="display:flex;justify-content:space-between"><div>Change</div><div>₱${changeDue.toFixed(2)}</div></div>
+            <p style="margin-top:10px;text-align:center;">Payment Type: <strong>${paymentType.toUpperCase()}</strong></p>
+          </div>
+          <div class="receipt-footer">
+            <hr>
+            <p>Thank you for dining with us!</p>
+          </div>
+        `;
+        receiptModal.classList.remove('hidden');
+        cart = [];
+        cashTenderedEl.value = '';
+        discountTypeEl.value = 'none';
+        paymentTypeEl.value = 'cash';
+        changeEl.textContent = '₱0.00';
+        renderCart();
+        await fetchMenu();
+      } else {
+        alert('Checkout failed: ' + (data.message || 'Unknown error'));
+      }
     } catch (e) {
-        console.error('Checkout error:', e); // 🔍 debug
-        alert('Checkout error: ' + e.message);
+      alert('Checkout error: ' + e.message);
     }
-});
+  });
 
   closeReceiptBtn?.addEventListener('click', () => receiptModal.classList.add('hidden'));
   printReceiptBtn?.addEventListener('click', () => window.print());
 
   menuSearch?.addEventListener('input', renderMenu);
-
-  // inventory page: save inventory button
-  const saveInventoryBtn = document.getElementById('save-inventory');
-  if (saveInventoryBtn) {
-    saveInventoryBtn.addEventListener('click', async () => {
-      const rows = document.querySelectorAll('#inventory-table tbody tr');
-      const items = [];
-      rows.forEach(r => {
-        const id = r.getAttribute('data-id');
-        const stock = r.querySelector('.stock-input').value;
-        items.push({ id: parseInt(id), stock: parseInt(stock) });
-      });
-      try {
-        const token = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-        const res = await fetch('/inventory/update', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token },
-          body: JSON.stringify({ items })
-        });
-        const json = await res.json();
-        alert(json.message || 'Saved');
-        // if on pos, refresh menu stocks by fetching menu again
-        if (document.getElementById('menu-grid')) await fetchMenu();
-      } catch (e) {
-        alert('Failed to save inventory');
-      }
-    });
-  }
-
-  // report page: clear sales
-  const clearSalesBtn = document.getElementById('clear-sales');
-  if (clearSalesBtn) {
-    clearSalesBtn.addEventListener('click', async () => {
-      if (!confirm('Clear all sales?')) return;
-      try {
-        const token = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-        const res = await fetch('/report/clear', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token }
-        });
-        const json = await res.json();
-        alert(json.message || 'Cleared');
-        window.location.reload();
-      } catch (e) { alert('Failed to clear sales'); }
-    });
-  }
-
-  // initial load
-  if (menuGrid) fetchMenu();
+  fetchMenu();
 });

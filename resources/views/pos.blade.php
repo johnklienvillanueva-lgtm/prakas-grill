@@ -2,7 +2,7 @@
 
 @section('content')
 <header class="topbar">
-  <div class="brand" id="brand-logo" onclick="window.location='{{ route('pos') }}'">
+  <div class="brand" onclick="window.location='{{ route('pos') }}'">
     <div class="logo">PG</div>
     <div class="brand-text">
       <div class="title">Prakas Grill</div>
@@ -10,49 +10,92 @@
     </div>
   </div>
   <div class="nav">
-    <a href="{{ route('pos') }}" class="nav-btn {{ ($activePage ?? '') == 'pos' ? 'active' : '' }}">POS</a>
-    <a href="{{ route('inventory') }}" class="nav-btn {{ ($activePage ?? '') == 'inventory' ? 'active' : '' }}">Inventory</a>
-    <a href="{{ route('report') }}" class="nav-btn {{ ($activePage ?? '') == 'report' ? 'active' : '' }}">Sales Report</a>
+    <a href="{{ route('pos') }}" class="nav-btn active">POS</a>
+    <a href="{{ route('inventory') }}" class="nav-btn">Inventory</a>
+    <a href="{{ route('report') }}" class="nav-btn">Sales Report</a>
   </div>
 </header>
 
 <main class="container">
-  <div class="content page active" id="pos">
+  <div class="content page active">
     <div class="menu-controls">
       <input type="search" id="menu-search" placeholder="Search menu...">
     </div>
-
     <div class="menu-grid" id="menu-grid">
       <div class="loading">Loading menu...</div>
     </div>
   </div>
 
-  <aside class="sidebar" id="sidebar">
+  <aside class="sidebar">
     <div class="cart-header">
       <div class="cart-title">Cart (<span id="cart-count">0 items</span>)</div>
     </div>
+
     <div class="cart-list" id="cart-items"></div>
+
     <div class="cart-summary">
-      <div>Total:</div>
-      <div class="cart-total" id="cart-total">₱0</div>
+      <div style="width:100%;">
+        <div>Subtotal: <span id="cart-subtotal">₱0.00</span></div>
+        <div>VAT (12%): <span id="cart-vat">₱0.00</span></div>
+        <div>Discount: <span id="cart-discount">₱0.00</span></div>
+        <div>Total: <strong id="cart-total">₱0.00</strong></div>
+      </div>
     </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <label>Discount Type:</label>
+      <select id="discount-type">
+        <option value="none">None</option>
+        <option value="senior">Senior (20%)</option>
+        <option value="pwd">PWD (20%)</option>
+      </select>
+
+      <label>Payment Type:</label>
+      <select id="payment-type">
+        <option value="cash">Cash</option>
+        <option value="gcash">GCash</option>
+      </select>
+
+      <label>Cash Tendered:</label>
+      <input type="number" id="cash-tendered" placeholder="Enter cash amount">
+
+      <div>Change: <strong id="cart-change">₱0.00</strong></div>
+    </div>
+
     <div class="cart-actions">
       <button id="clear-cart" class="btn ghost">Clear Cart</button>
       <button id="checkout" class="btn primary">Checkout</button>
     </div>
   </aside>
 
-  <!-- Receipt Modal -->
+  <!-- 🧾 Receipt Modal with Logo -->
   <div id="receipt-modal" class="modal hidden" aria-hidden="true">
     <div class="modal-content">
-      <div id="receipt"></div>
+      <div id="receipt">
+        <div class="receipt-header" style="text-align:center">
+          <div class="receipt-logo" style="margin-bottom:8px">
+            <img src="{{ asset('images/logo.png') }}" alt="Prakas Grill Logo" style="height:64px; width:auto; object-fit:contain;">
+          </div>
+          <h2 style="margin:6px 0 0;">Prakas Grill</h2>
+          <p style="margin:2px 0 8px;">Mandaluyong City</p>
+          <hr>
+        </div>
+
+        <div class="receipt-body">
+          {{-- JS fills the items + totals here --}}
+        </div>
+
+        <div class="receipt-footer" style="text-align:center">
+          <hr>
+          <p style="margin:6px 0 0;">Thank you for dining with us!</p>
+        </div>
+      </div>
+
       <div class="modal-actions">
         <button id="print-receipt" class="btn primary">Print</button>
         <button id="close-receipt" class="btn ghost">Close</button>
       </div>
     </div>
   </div>
-
-  <div id="toast" class="toast hidden"></div>
 </main>
 @endsection

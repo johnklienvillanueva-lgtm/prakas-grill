@@ -2,14 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Menu;
 
 class MenuController extends Controller
 {
     public function fetch()
     {
-        $menuItems = Menu::all();
-        return response()->json($menuItems);
+        // return minimal fields for POS
+        return response()->json(
+            Menu::select('id','name','price','stock')->orderBy('name')->get()
+        );
     }
 }

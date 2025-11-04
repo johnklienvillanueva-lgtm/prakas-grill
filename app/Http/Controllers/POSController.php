@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Menu;
+use App\Models\Transaction;
+use App\Models\TransactionItem;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class POSController extends Controller
@@ -16,118 +19,97 @@ class POSController extends Controller
 
     public function checkout(Request $request)
     {
-        // Step 1: Log everything that comes in
-        Log::info('=== CHECKOUT START ===');
-        Log::info('Request data:', $request->all());
-
         try {
-            // Step 2: Check if cart exists
-            if (!$request->has('cart')) {
-                Log::error('No cart in request');
-                return response()->json([
-                    'success' => false, 
-                    'message' => 'No cart data sent',
-                    'debug' => 'cart key missing'
-                ]);
-            }
+            Log::info('=== CHECKOUT START ===', ['data' => $request->all()]);
 
-            $cart = $request->cart;
-            Log::info('Cart received:', ['cart' => $cart]);
+            $cart = $request->cart ?? [];
+            $discountType = $request->discount_type ?? 'none';
+            $paymentType = $request->payment_type ?? 'cash';
+            $cashTendered = $request->cash_tendered ?? 0;
 
-            // Step 3: Check if cart is empty
             if (empty($cart)) {
-                Log::error('Cart is empty');
+                return response()->json(['success' => false, 'message' => 'Cart is empty']);
+            }
+
+            // calculate subtotal
+            $subtotal = 0;
+            foreach ($cart as $item) {
+                $subtotal += $item['price'] * $item['qty'];
+            }
+
+            // compute vat and discount
+            $vat = $subtotal * 0.12;
+            $discount = 0;
+            if (in_array($discountType, ['senior', 'pwd'])) {
+                $discount = $subtotal * 0.20;
+            }
+
+            $total = ($subtotal + $vat) - $discount;
+
+            // validate payment
+            if ($cashTendered < $total) {
                 return response()->json([
-                    'success' => false, 
-                    'message' => 'Cart is empty',
-                    'debug' => 'cart array empty'
+                    'success' => false,
+                    'message' => 'Insufficient cash tendered!'
                 ]);
             }
 
-            // Step 4: Process each item
-            foreach ($cart as $index => $item) {
-                Log::info("Processing item $index:", ['item' => $item]);
+            $change = $cashTendered - $total;
 
-                // Check item structure
-                if (!isset($item['id'])) {
-                    Log::error("Item $index missing id");
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Item missing id',
-                        'debug' => "item $index structure: " . json_encode($item)
-                    ]);
-                }
+            DB::beginTransaction();
 
-                if (!isset($item['qty'])) {
-                    Log::error("Item $index missing qty");
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Item missing qty',
-                        'debug' => "item $index structure: " . json_encode($item)
-                    ]);
-                }
+            $transaction = Transaction::create([
+                'subtotal' => $subtotal,
+                'vat' => $vat,
+                'discount' => $discount,
+                'total_amount' => $total,
+                'cash_tendered' => $cashTendered,
+                'change_due' => $change,
+                'payment_type' => strtoupper($paymentType),
+            ]);
 
-                // Find menu item
+            foreach ($cart as $item) {
+                TransactionItem::create([
+                    'transaction_id' => $transaction->id,
+                    'menu_id' => $item['id'],
+                    'quantity' => $item['qty'],
+                    'price' => $item['price'],
+                    'subtotal' => $item['price'] * $item['qty'],
+                ]);
+
                 $menu = Menu::find($item['id']);
-                
-                if (!$menu) {
-                    Log::error("Menu not found", ['id' => $item['id']]);
-                    return response()->json([
-                        'success' => false,
-                        'message' => "Menu item not found: {$item['id']}",
-                        'debug' => 'menu_id does not exist in database'
-                    ]);
+                if ($menu) {
+                    $menu->stock = max(0, $menu->stock - $item['qty']);
+                    $menu->save();
                 }
-
-                Log::info("Menu found:", [
-                    'id' => $menu->id,
-                    'name' => $menu->name,
-                    'current_stock' => $menu->stock,
-                    'requested_qty' => $item['qty']
-                ]);
-
-                // Check stock
-                if ($menu->stock < $item['qty']) {
-                    Log::error("Insufficient stock", [
-                        'menu' => $menu->name,
-                        'available' => $menu->stock,
-                        'requested' => $item['qty']
-                    ]);
-                    return response()->json([
-                        'success' => false,
-                        'message' => "Not enough stock for {$menu->name}",
-                        'debug' => "stock: {$menu->stock}, requested: {$item['qty']}"
-                    ]);
-                }
-
-                // Update stock
-                $oldStock = $menu->stock;
-                $menu->stock -= $item['qty'];
-                $menu->save();
-
-                Log::info("Stock updated:", [
-                    'menu' => $menu->name,
-                    'old_stock' => $oldStock,
-                    'new_stock' => $menu->stock
-                ]);
             }
 
-            Log::info('=== CHECKOUT SUCCESS ===');
+            DB::commit();
+
+            Log::info('Transaction saved', [
+                'id' => $transaction->id,
+                'subtotal' => $subtotal,
+                'vat' => $vat,
+                'discount' => $discount,
+                'total' => $total,
+                'cash_tendered' => $cashTendered,
+                'change' => $change
+            ]);
+
             return response()->json([
-                'success' => true, 
-                'message' => 'Checkout successful'
+                'success' => true,
+                'message' => 'Checkout successful!',
+                'subtotal' => $subtotal,
+                'vat' => $vat,
+                'discount' => $discount,
+                'total' => $total,
+                'change' => $change
             ]);
 
         } catch (\Exception $e) {
-            Log::error('=== CHECKOUT EXCEPTION ===');
-            Log::error('Exception message: ' . $e->getMessage());
-            Log::error('Exception trace: ' . $e->getTraceAsString());
-            
-            return response()->json([
-                'success' => false,
-                'message' => 'Checkout error',
-                'debug' => $e->getMessage()
-            ], 500);
+            DB::rollBack();
+            Log::error('Checkout failed: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'Checkout failed: ' . $e->getMessage()]);
         }
     }
 }
