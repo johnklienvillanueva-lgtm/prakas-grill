@@ -13,7 +13,7 @@
 
         <div class="auth-field">
             <label for="email">Email address</label>
-            <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus placeholder="you@prakasgrill.com">
+            <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus>
             @error('email') <span class="auth-error">{{ $message }}</span> @enderror
         </div>
 

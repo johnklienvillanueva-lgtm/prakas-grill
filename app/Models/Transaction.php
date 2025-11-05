@@ -10,16 +10,10 @@ class Transaction extends Model
     use HasFactory;
 
     protected $fillable = [
-        'code',
-        'user_id',
-        'subtotal',
-        'vat',
-        'discount',
-        'total_amount',
-        'cash_tendered',
-        'change_due',
-        'payment_type',
-    ];
+    'code', 'user_id', 'subtotal', 'vat', 'discount',
+    'total_amount', 'cash_tendered', 'payment_type', 'change_due',
+];
+
 
 
     public function items()

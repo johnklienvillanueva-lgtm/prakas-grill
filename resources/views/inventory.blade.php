@@ -111,18 +111,18 @@ $resolveImageUrl = function (?string $path) {
                 <div class="menu-photo {{ $imageUrl ? '' : 'no-image' }}" @if($imageUrl) style="background-image:url('{{ $imageUrl }}')" @endif>
                   <span>{{ strtoupper(substr($menu->name,0,1)) }}</span>
                 </div>
-                <input type="text" class="image-path-input" placeholder="images/menu/{{ Str::slug($menu->name) }}.jpg" value="{{ $menu->image_path }}" disabled>
+                <input type="text" class="image-path-input" placeholder="images/menu/{{ Str::slug($menu->name) }}.jpg" value="{{ $menu->image_path }}" disabled aria-label="{{ $menu->name }} image path">
                 <small class="image-hint">Path relative to <code>public/</code> or full URL.</small>
               </td>
               <td>
                 <div class="price-cell">
                   <span class="peso">₱</span>
-                  <input type="number" class="price-input" min="0" step="0.01" value="{{ number_format($menu->price, 2, '.', '') }}" disabled>
+                  <input type="number" class="price-input" min="0" step="0.01" value="{{ number_format($menu->price, 2, '.', '') }}" disabled aria-label="{{ $menu->name }} price in pesos">
                 </div>
               </td>
               <td>
                 <div class="stock-cell">
-                  <input type="number" class="stock-input" value="{{ $stock }}" min="0" step="1" disabled>
+                  <input type="number" class="stock-input" value="{{ $stock }}" min="0" step="1" disabled aria-label="{{ $menu->name }} stock count">
                   <span class="stock-pill"></span>
                 </div>
               </td>

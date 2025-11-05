@@ -24,11 +24,53 @@ document.addEventListener('DOMContentLoaded', function () {
   const paymentTypeEl = document.getElementById('payment-type');
   const cashTenderedEl = document.getElementById('cash-tendered');
   const changeEl = document.getElementById('cart-change');
+  const paymentAmountLabel = document.getElementById('payment-amount-label');
 
   let MENU = [];
   let cart = [];
   let lastComputedTotal = 0;
   let lastTransaction = null;
+
+  const normalizeTransaction = (raw, fallback = {}) => {
+    if (!raw && !fallback) return null;
+    const base = raw || {};
+    const totals = base.totals || {};
+    const paymentType = (base.payment_type || fallback.payment_type || 'cash').toUpperCase();
+    const fallbackItems = Array.isArray(fallback.items) ? fallback.items : [];
+    const menuById = new Map(MENU.map(item => [item.id, item]));
+    const fallbackByMenuId = new Map(fallbackItems.map(item => [item.id, item]));
+
+    const sourceItems = Array.isArray(base.items) && base.items.length > 0 ? base.items : fallbackItems;
+    const items = sourceItems.map(item => {
+      const menuId = item.menu_id ?? item.menuId ?? item.id;
+      const fallbackItem = fallbackByMenuId.get(menuId);
+      const menuItem = menuById.get(menuId);
+      const quantity = toNumber(item.quantity ?? item.qty ?? fallbackItem?.qty);
+      const price = toNumber(item.price ?? fallbackItem?.price ?? menuItem?.price);
+      const subtotal = toNumber(item.subtotal ?? (quantity * price));
+
+      return {
+        menu_id: menuId,
+        name: item.name || fallbackItem?.name || menuItem?.name || 'Item',
+        quantity,
+        price,
+        subtotal,
+      };
+    });
+
+    return {
+      ...base,
+      subtotal: toNumber(base.subtotal ?? totals.subtotal ?? fallback.subtotal),
+      vat: toNumber(base.vat ?? totals.vat ?? fallback.vat),
+      discount: toNumber(base.discount ?? totals.discount ?? fallback.discount),
+      total: toNumber(base.total ?? base.total_amount ?? totals.total ?? fallback.total ?? fallback.total_amount),
+      total_amount: toNumber(base.total_amount ?? totals.total ?? fallback.total_amount ?? fallback.total),
+      payment_type: paymentType,
+      cash_tendered: toNumber(base.cash_tendered ?? totals.cash_tendered ?? fallback.cash_tendered),
+      change_due: toNumber(base.change_due ?? totals.change_due ?? fallback.change_due),
+      items,
+    };
+  };
 
   const toNumber = value => Number(value ?? 0);
 
@@ -39,12 +81,16 @@ document.addEventListener('DOMContentLoaded', function () {
     const items = Array.isArray(transaction.items) ? transaction.items : [];
     const createdAt = transaction.created_at ? new Date(transaction.created_at) : new Date();
     const paymentType = (transaction.payment_type || 'CASH').toUpperCase();
+    const isCash = paymentType === 'CASH';
+    const isGcash = paymentType === 'GCASH';
     const subtotal = toNumber(transaction.subtotal);
     const vat = toNumber(transaction.vat);
     const discount = toNumber(transaction.discount);
     const total = toNumber(transaction.total);
     const cashTendered = toNumber(transaction.cash_tendered);
     const changeDue = toNumber(transaction.change_due);
+    const tenderedDisplay = (isCash || isGcash) ? formatCurrency(cashTendered) : '--';
+    const changeDisplay = (isCash || isGcash) ? formatCurrency(changeDue) : '--';
 
     const itemsMarkup = items.length
       ? items.map(item => `
@@ -77,8 +123,8 @@ document.addEventListener('DOMContentLoaded', function () {
         <div style="display:flex;justify-content:space-between"><div>VAT (12%)</div><div>${formatCurrency(vat)}</div></div>
         <div style="display:flex;justify-content:space-between"><div>Discount</div><div>${formatCurrency(discount)}</div></div>
         <div style="display:flex;justify-content:space-between;font-weight:700"><div>Total</div><div>${formatCurrency(total)}</div></div>
-        <div style="display:flex;justify-content:space-between"><div>Tendered</div><div>${paymentType === 'CASH' ? formatCurrency(cashTendered) : '—'}</div></div>
-        <div style="display:flex;justify-content:space-between"><div>Change</div><div>${paymentType === 'CASH' ? formatCurrency(changeDue) : '—'}</div></div>
+        <div style="display:flex;justify-content:space-between"><div>Tendered</div><div>${tenderedDisplay}</div></div>
+        <div style="display:flex;justify-content:space-between"><div>Change</div><div>${changeDisplay}</div></div>
         <p style="margin-top:10px;text-align:center;">Payment Type: <strong>${paymentType}</strong></p>
       </div>
       <div class="receipt-footer">
@@ -96,9 +142,9 @@ document.addEventListener('DOMContentLoaded', function () {
     const paymentType = paymentTypeEl?.value || 'cash';
     const cashValue = parseFloat(cashTenderedEl?.value || 0);
     const cashTendered = isNaN(cashValue) ? 0 : cashValue;
-    const requiresCash = paymentType === 'cash';
-    const hasEnoughCash = !requiresCash || cashTendered >= totalAmount;
-    const shouldDisable = cart.length === 0 || !hasEnoughCash;
+    const requiresPayment = paymentType === 'cash' || paymentType === 'gcash';
+    const hasEnoughFunds = !requiresPayment || cashTendered >= totalAmount;
+    const shouldDisable = cart.length === 0 || !hasEnoughFunds;
     if (shouldDisable) {
       checkoutBtn.setAttribute('disabled', 'disabled');
     } else {
@@ -257,6 +303,18 @@ document.addEventListener('DOMContentLoaded', function () {
     changeEl.textContent = formatCurrency(change >= 0 ? change : 0);
   }
 
+  function updatePaymentFieldUi() {
+    const paymentType = paymentTypeEl?.value || 'cash';
+    if (paymentAmountLabel) {
+      paymentAmountLabel.textContent = paymentType === 'cash' ? 'Cash Tendered:' : 'GCash Amount:';
+    }
+    if (cashTenderedEl) {
+      cashTenderedEl.placeholder = paymentType === 'cash'
+        ? 'Enter cash amount'
+        : 'Enter GCash amount received';
+    }
+  }
+
   // Live update change when typing cash
   cashTenderedEl?.addEventListener('input', () => {
     const subtotal = cart.reduce((acc, item) => acc + item.price * item.qty, 0);
@@ -270,6 +328,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
   discountTypeEl?.addEventListener('change', renderCart);
   paymentTypeEl?.addEventListener('change', () => {
+    updatePaymentFieldUi();
     updateChange(lastComputedTotal);
     updateCheckoutState(lastComputedTotal);
   });
@@ -296,41 +355,83 @@ document.addEventListener('DOMContentLoaded', function () {
     const cashTendered = isNaN(parsedCash) ? 0 : parsedCash;
     const changeDue = paymentType === 'cash' ? cashTendered - total : 0;
 
-    if (paymentType === 'cash' && (isNaN(parsedCash) || cashTendered < total)) {
-      alert('❌ Insufficient cash!');
+    if ((paymentType === 'cash' || paymentType === 'gcash') && (isNaN(parsedCash) || cashTendered < total)) {
+      const label = paymentType === 'cash' ? 'cash' : 'GCash';
+      alert(`❌ ${label.charAt(0).toUpperCase() + label.slice(1)} payment must cover the total.`);
       return;
     }
 
     try {
+      const cartSnapshot = cart.map(item => ({ ...item }));
+      const itemsPayload = cartSnapshot.map(item => ({
+        menu_id: item.id,
+        quantity: item.qty,
+        price: Number(item.price),
+        subtotal: Number(item.price) * item.qty,
+      }));
+      const payload = {
+        subtotal,
+        vat,
+        discount,
+        total_amount: total,
+        payment_type: paymentType,
+        cash_tendered: (paymentType === 'cash' || paymentType === 'gcash') ? cashTendered : 0,
+        change_due: paymentType === 'cash' ? changeDue : 0,
+        items: itemsPayload,
+      };
+      if (discountType && discountType !== 'none') {
+        payload.discount_type = discountType;
+      }
+
       const token = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
       const res = await fetch('/checkout', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token },
-        body: JSON.stringify({
-          cart,
-          discount_type: discountType,
-          payment_type: paymentType,
-          cash_tendered: cashTendered,
-          change_due: changeDue
-        })
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-CSRF-TOKEN': token
+        },
+        body: JSON.stringify(payload)
       });
-      const data = await res.json();
-
-      if (data.success) {
-        if (data.transaction) {
-          renderReceipt(data.transaction);
-        }
-        cart = [];
-        if (cashTenderedEl) cashTenderedEl.value = '';
-        if (discountTypeEl) discountTypeEl.value = 'none';
-        if (paymentTypeEl) paymentTypeEl.value = 'cash';
-        renderCart();
-        await fetchMenu();
+      const contentType = res.headers.get('content-type') || '';
+      let data = null;
+      if (contentType.includes('application/json')) {
+        data = await res.json();
       } else {
-        alert('Checkout failed: ' + (data.message || 'Unknown error'));
+        const text = await res.text();
+        throw new Error((text || '').trim() || `Unexpected response (status ${res.status})`);
       }
+
+      if (!res.ok) {
+        const message = data?.message || data?.error || `Checkout failed (status ${res.status})`;
+        throw new Error(message);
+      }
+
+      const normalizedTransaction = normalizeTransaction(data.transaction, {
+        subtotal,
+        vat,
+        discount,
+        total,
+        total_amount: total,
+        payment_type: paymentType,
+        cash_tendered: (paymentType === 'cash' || paymentType === 'gcash') ? cashTendered : 0,
+        change_due: paymentType === 'cash' ? changeDue : 0,
+        items: cartSnapshot,
+      });
+
+      if (normalizedTransaction) {
+        renderReceipt(normalizedTransaction);
+      }
+
+      cart = [];
+      if (cashTenderedEl) cashTenderedEl.value = '';
+      if (discountTypeEl) discountTypeEl.value = 'none';
+      if (paymentTypeEl) paymentTypeEl.value = 'cash';
+      updatePaymentFieldUi();
+      renderCart();
+      await fetchMenu();
     } catch (e) {
-      alert('Checkout error: ' + e.message);
+      alert('Checkout error: ' + (e.message || 'Unexpected error'));
     }
   });
 
@@ -355,7 +456,7 @@ document.addEventListener('DOMContentLoaded', function () {
       }
       const data = await res.json();
       if (data.success && data.transaction) {
-        renderReceipt(data.transaction);
+        renderReceipt(normalizeTransaction(data.transaction));
       } else {
         alert(data.message || 'Unable to load last receipt.');
       }
@@ -365,6 +466,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   menuSearch?.addEventListener('input', renderMenu);
+  updatePaymentFieldUi();
   updateCheckoutState(0);
   setTimeout(() => menuSearch?.focus(), 100);
   fetchMenu();

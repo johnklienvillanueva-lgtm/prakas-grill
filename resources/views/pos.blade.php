@@ -28,7 +28,7 @@
 <main class="container">
   <div class="content page active">
     <div class="menu-controls">
-      <input type="search" id="menu-search" placeholder="Search menu..." autocomplete="off">
+      <input type="search" id="menu-search" placeholder="Search menu..." autocomplete="off" aria-label="Search menu by name">
     </div>
     <div class="menu-grid" id="menu-grid">
       <div class="loading">Loading menu...</div>
@@ -65,8 +65,8 @@
         <option value="gcash">GCash</option>
       </select>
 
-      <label>Cash Tendered:</label>
-      <input type="number" id="cash-tendered" placeholder="Enter cash amount" min="0" step="0.01">
+      <label id="payment-amount-label" for="cash-tendered">Payment Amount:</label>
+      <input type="number" id="cash-tendered" placeholder="Enter payment amount" min="0" step="0.01">
 
       <div>Change: <strong id="cart-change">₱0.00</strong></div>
     </div>

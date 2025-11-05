@@ -11,19 +11,19 @@
 
         <div class="auth-field">
             <label for="email">Email address</label>
-            <input id="email" type="email" name="email" value="{{ old('email', $request->email) }}" required autofocus autocomplete="username" placeholder="you@prakasgrill.com">
+            <input id="email" type="email" name="email" value="{{ old('email', $request->email) }}" required autofocus autocomplete="username">
             @error('email') <span class="auth-error">{{ $message }}</span> @enderror
         </div>
 
         <div class="auth-field">
             <label for="password">New password</label>
-            <input id="password" type="password" name="password" required autocomplete="new-password" placeholder="Minimum 8 characters">
+            <input id="password" type="password" name="password" required autocomplete="new-password">
             @error('password') <span class="auth-error">{{ $message }}</span> @enderror
         </div>
 
         <div class="auth-field">
             <label for="password_confirmation">Confirm password</label>
-            <input id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password" placeholder="Repeat password">
+            <input id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password">
             @error('password_confirmation') <span class="auth-error">{{ $message }}</span> @enderror
         </div>
 

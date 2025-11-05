@@ -13,13 +13,13 @@
 
         <div class="auth-field">
             <label for="email">Email</label>
-            <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username" placeholder="you@prakasgrill.com">
+            <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username">
             @error('email') <span class="auth-error">{{ $message }}</span> @enderror
         </div>
 
         <div class="auth-field">
             <label for="password">Password</label>
-            <input id="password" type="password" name="password" required autocomplete="current-password" placeholder="••••••••">
+            <input id="password" type="password" name="password" required autocomplete="current-password">
             @error('password') <span class="auth-error">{{ $message }}</span> @enderror
         </div>
 
