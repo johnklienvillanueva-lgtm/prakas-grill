@@ -33,11 +33,19 @@ RUN a2enmod rewrite
 COPY ./public/.htaccess /var/www/html/public/.htaccess
 
 # ------------------------------------------------------------
-# 6. Expose HTTP port
+# 6. Point Apache to Laravel's public directory
+# ------------------------------------------------------------
+ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
+RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' \
+        /etc/apache2/sites-available/000-default.conf \
+        /etc/apache2/sites-available/default-ssl.conf
+
+# ------------------------------------------------------------
+# 7. Expose HTTP port
 # ------------------------------------------------------------
 EXPOSE 80
 
 # ------------------------------------------------------------
-# 7. Start Apache (Laravel caches should be handled by deploy hooks)
+# 8. Start Apache (Laravel caches should be handled by deploy hooks)
 # ------------------------------------------------------------
 CMD ["apache2-foreground"]
