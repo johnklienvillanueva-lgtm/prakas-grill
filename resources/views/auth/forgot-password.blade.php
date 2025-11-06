@@ -1,7 +1,9 @@
 <x-guest-layout>
     <div class="auth-header">
         <h2 class="auth-title">Reset your password</h2>
-        <p class="auth-text">Enter the email tied to your Prakas Grill account and we’ll send a reset link.</p>
+        <p class="auth-text">
+            Enter your email and we'll send a verification code first. Once you confirm it, you'll receive the reset link.
+        </p>
     </div>
 
     @if (session('status'))

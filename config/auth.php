@@ -112,4 +112,18 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | One-Time Password Settings
+    |--------------------------------------------------------------------------
+    |
+    | Define the default expiration (in minutes) for account verification
+    | codes that are emailed to users on registration or resend.
+    |
+    */
+
+    'otp' => [
+        'ttl' => env('AUTH_OTP_TTL', 15),
+    ],
+
 ];

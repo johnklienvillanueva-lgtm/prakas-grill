@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Mail\OtpVerificationMail;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rules;
 use Illuminate\View\View;
 
@@ -44,8 +46,23 @@ class RegisteredUserController extends Controller
 
         event(new Registered($user));
 
-        Auth::login($user);
+        if (! $user->requiresOtpVerification()) {
+            Auth::login($user);
 
-        return redirect()->intended(route('pos'));
+            return redirect()->intended(route('pos'));
+        }
+
+        $otpCode = $user->generateOtp(purpose: 'verification');
+
+        if ($otpCode !== '') {
+            Mail::to($user->email)->send(
+                new OtpVerificationMail($otpCode, $user->otp_expires_at, 'verification')
+            );
+        }
+
+        session()->put('otp_pending_email', $user->email);
+
+        return redirect()->route('otp.verify.notice')
+            ->with('status', 'We emailed a verification code to '.$user->email.'. Enter it below to unlock your account.');
     }
 }

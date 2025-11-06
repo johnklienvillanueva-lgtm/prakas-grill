@@ -48,6 +48,18 @@ $resolveImageUrl = function (?string $path) {
 </header>
 
 <main id="inventory-page">
+  <style>
+    .photo-cell .image-edit-fields {
+      display: none;
+    }
+    .inventory-row.editing .image-edit-fields {
+      display: block;
+      margin-top: 0.5rem;
+    }
+    .inventory-row.editing .image-edit-fields .image-path-input {
+      width: 100%;
+    }
+  </style>
   <div class="inventory-wrapper">
     <div class="page-header">
       <h2>Inventory Management</h2>
@@ -111,8 +123,10 @@ $resolveImageUrl = function (?string $path) {
                 <div class="menu-photo {{ $imageUrl ? '' : 'no-image' }}" @if($imageUrl) style="background-image:url('{{ $imageUrl }}')" @endif>
                   <span>{{ strtoupper(substr($menu->name,0,1)) }}</span>
                 </div>
-                <input type="text" class="image-path-input" placeholder="images/menu/{{ Str::slug($menu->name) }}.jpg" value="{{ $menu->image_path }}" disabled aria-label="{{ $menu->name }} image path">
-                <small class="image-hint">Path relative to <code>public/</code> or full URL.</small>
+                <div class="image-edit-fields">
+                  <input type="text" class="image-path-input" placeholder="images/menu/{{ Str::slug($menu->name) }}.jpg" value="{{ $menu->image_path }}" disabled aria-label="{{ $menu->name }} image path">
+                  <small class="image-hint">Path relative to <code>public/</code> or full URL.</small>
+                </div>
               </td>
               <td>
                 <div class="price-cell">
