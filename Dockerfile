@@ -68,7 +68,7 @@ EXPOSE 80
 # ------------------------------------------------------------
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
-ENTRYPOINT ["docker-entrypoint.sh"]
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 
 # ------------------------------------------------------------
 # 11. Start Apache (Laravel caches should be handled by deploy hooks)
