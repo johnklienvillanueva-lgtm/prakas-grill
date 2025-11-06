@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Transaction;
+use App\Models\TransactionItem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
+use Illuminate\Support\Facades\Schema;
 
 class ReportController extends Controller
 {
@@ -62,8 +64,12 @@ class ReportController extends Controller
 
     public function clear()
     {
-        \App\Models\Transaction::truncate();
-        \App\Models\TransactionItem::truncate();
+        Schema::disableForeignKeyConstraints();
+
+        TransactionItem::truncate();
+        Transaction::truncate();
+
+        Schema::enableForeignKeyConstraints();
 
         return response()->json(['message' => 'All sales cleared successfully']);
     }

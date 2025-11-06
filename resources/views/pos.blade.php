@@ -65,8 +65,10 @@
         <option value="gcash">GCash</option>
       </select>
 
-      <label id="payment-amount-label" for="cash-tendered">Payment Amount:</label>
-      <input type="number" id="cash-tendered" placeholder="Enter payment amount" min="0" step="0.01">
+      <div id="cash-tendered-group" class="payment-amount-group">
+        <label id="payment-amount-label" for="cash-tendered">Cash Tendered:</label>
+        <input type="number" id="cash-tendered" placeholder="Enter cash amount" min="0" step="0.01">
+      </div>
 
       <div>Change: <strong id="cart-change">₱0.00</strong></div>
     </div>
@@ -87,7 +89,7 @@
             <img src="{{ asset('images/logo.png') }}" alt="Prakas Grill Logo" style="height:64px; width:auto; object-fit:contain;">
           </div>
           <h2 style="margin:6px 0 0;">Prakas Grill</h2>
-          <p style="margin:2px 0 8px;">Mandaluyong City</p>
+          <p style="margin:2px 0 8px;">Cebu City</p>
           <hr>
         </div>
 

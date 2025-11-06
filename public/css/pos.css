@@ -243,6 +243,15 @@ main.container {
 }
 .cart-total { font-size: 20px; font-weight: 900; color: var(--accent); }
 .cart-actions { display: flex; gap: 8px; flex-direction: column; }
+.payment-amount-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.payment-amount-group label {
+  font-size: 13px;
+  font-weight: 600;
+}
  
 /* Pages */
 .content { min-height: 60vh; }
@@ -463,7 +472,7 @@ main.container {
    🧾 THERMAL RECEIPT PRINT STYLE
 ============================ */
 @media print {
-  body {
+  body.receipt-print {
     background: #fff !important;
     color: #000 !important;
     font-family: 'Courier New', monospace !important;
@@ -472,31 +481,36 @@ main.container {
     padding: 0;
   }
 
-  body * {
+  body.receipt-print * {
     visibility: hidden;
   }
 
-  #receipt-modal,
-  #receipt-modal * {
+  body.receipt-print #receipt-modal,
+  body.receipt-print #receipt-modal * {
     visibility: visible;
   }
 
-  main.container {
+  body.receipt-print main.container {
     display: block;
     margin: 0;
     width: 100%;
     padding: 0;
   }
 
-  main.container > :not(#receipt-modal) {
+  body.receipt-print main.container > :not(#receipt-modal) {
     display: none !important;
   }
 
-  .topbar, .nav, .sidebar, .btn, .modal-actions, #close-receipt {
+  body.receipt-print .topbar,
+  body.receipt-print .nav,
+  body.receipt-print .sidebar,
+  body.receipt-print .btn,
+  body.receipt-print .modal-actions,
+  body.receipt-print #close-receipt {
     display: none !important;
   }
 
-  #receipt-modal {
+  body.receipt-print #receipt-modal {
     all: unset;
     display: block;
     width: 100%;
@@ -505,12 +519,12 @@ main.container {
     margin: 0 auto;
   }
 
-  .receipt-header {
+  body.receipt-print .receipt-header {
     text-align: center;
     margin-bottom: 8px;
   }
 
-  .receipt-logo img {
+  body.receipt-print .receipt-logo img {
     width: 60px;
     height: auto;
     margin-bottom: 6px;
@@ -518,33 +532,33 @@ main.container {
     box-shadow: none;
   }
 
-  .receipt-header h2 {
+  body.receipt-print .receipt-header h2 {
     font-size: 14px;
     margin: 2px 0;
     font-weight: 700;
   }
 
-  .receipt-header p {
+  body.receipt-print .receipt-header p {
     margin: 0;
     font-size: 11px;
   }
 
-  .receipt-body {
+  body.receipt-print .receipt-body {
     text-align: left;
     margin: 6px 0;
   }
 
-  .receipt-body div {
+  body.receipt-print .receipt-body div {
     font-size: 12px;
   }
 
-  .receipt-body hr {
+  body.receipt-print .receipt-body hr {
     border: none;
     border-top: 1px dashed #000;
     margin: 4px 0;
   }
 
-  .receipt-footer {
+  body.receipt-print .receipt-footer {
     text-align: center;
     margin-top: 8px;
     font-size: 11px;

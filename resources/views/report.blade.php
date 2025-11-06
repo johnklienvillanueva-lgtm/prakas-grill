@@ -20,6 +20,19 @@
       'to' => $filters['to'] ?? null,
       'payment' => (($filters['payment'] ?? 'all') !== 'all') ? ($filters['payment'] ?? null) : null,
     ], fn ($value) => filled($value));
+    $fromDate = $filters['from'] ?? null;
+    $toDate = $filters['to'] ?? null;
+    $paymentFilter = $filters['payment'] ?? 'all';
+    $printFilters = [
+      'Date Range' => ($fromDate || $toDate)
+        ? trim(
+            ($fromDate ? \Carbon\Carbon::parse($fromDate)->format('M d, Y') : 'Start') .
+            ' – ' .
+            ($toDate ? \Carbon\Carbon::parse($toDate)->format('M d, Y') : 'End')
+          )
+        : 'All Dates',
+      'Payment Type' => $paymentFilter !== 'all' ? strtoupper($paymentFilter) : 'All Types',
+    ];
   @endphp
   <div class="nav">
     <a href="{{ route('pos') }}" class="nav-btn {{ request()->routeIs('pos') ? 'active' : '' }}">POS</a>
@@ -35,6 +48,15 @@
 </header>
 
 <main id="report-page">
+  <div class="print-header">
+    <h1>Prakas Grill</h1>
+    <p>Cebu City</p>
+    <h2>Sales Report</h2>
+    <p>Generated: {{ now()->format('F d, Y h:i A') }}</p>
+    @foreach($printFilters as $label => $value)
+      <p><strong>{{ $label }}:</strong> {{ $value }}</p>
+    @endforeach
+  </div>
   <div class="report-wrapper">
     <div class="page-header">
       <h2>Sales Report</h2>
@@ -396,12 +418,73 @@
 }
 
 /* ✅ Print Styles */
+ .print-header { display: none; }
 @media print {
-  body { background: white; color: black; }
-  .topbar, .nav, .btn, #clear-sales { display: none !important; }
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    margin: 0;
+    font-family: 'Inter', Arial, sans-serif;
+    font-size: 12px;
+  }
+  #report-page {
+    min-height: auto;
+    padding: 0;
+    display: block;
+  }
+  .print-header {
+    display: block !important;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .print-header h1,
+  .print-header h2 {
+    margin: 0;
+    font-weight: 700;
+  }
+  .print-header p {
+    margin: 2px 0;
+  }
+  .report-wrapper {
+    background: transparent;
+    box-shadow: none;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+  }
+  .page-header,
+  .report-actions,
+  .report-filters,
+  .analytics-section,
+  .topbar,
+  .nav,
+  .btn,
+  #clear-sales {
+    display: none !important;
+  }
+  .totals-grid {
+    width: 100%;
+    margin: 0 0 12px;
+  }
+  .total-card {
+    border: 1px solid #999;
+    background: transparent;
+    box-shadow: none;
+  }
+  .table-wrap {
+    display: block;
+  }
   table { width: 100%; border-collapse: collapse; }
-  th, td { border: 1px solid #000; padding: 6px; }
+  th, td {
+    border: 1px solid #000;
+    padding: 6px;
+    text-align: center;
+    font-size: 12px;
+    color: #000;
+  }
+  tr { page-break-inside: avoid; }
   h2 { color: black !important; }
+  @page { margin: 12mm; }
 }
 </style>
 

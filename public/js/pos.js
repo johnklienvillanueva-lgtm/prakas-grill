@@ -53,6 +53,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const cashTenderedEl = document.getElementById('cash-tendered');
   const changeEl = document.getElementById('cart-change');
   const paymentAmountLabel = document.getElementById('payment-amount-label');
+  const cashTenderedGroup = document.getElementById('cash-tendered-group');
 
   let MENU = [];
   let cart = [];
@@ -144,7 +145,7 @@ document.addEventListener('DOMContentLoaded', function () {
           <img src="/images/logo.png" alt="Prakas Grill Logo">
         </div>
         <h2>Prakas Grill</h2>
-        <p>Mandaluyong City</p>
+        <p>Cebu City</p>
         <p>${metaLine || escapeHtml(createdAt.toLocaleString())}</p>
         <hr>
       </div>
@@ -174,7 +175,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const paymentType = paymentTypeEl?.value || 'cash';
     const cashValue = parseFloat(cashTenderedEl?.value || 0);
     const cashTendered = isNaN(cashValue) ? 0 : cashValue;
-    const requiresPayment = paymentType === 'cash' || paymentType === 'gcash';
+    const requiresPayment = paymentType === 'cash';
     const hasEnoughFunds = !requiresPayment || cashTendered >= totalAmount;
     const shouldDisable = cart.length === 0 || !hasEnoughFunds;
     if (shouldDisable) {
@@ -359,13 +360,22 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function updatePaymentFieldUi() {
     const paymentType = paymentTypeEl?.value || 'cash';
+    if (cashTenderedGroup) {
+      cashTenderedGroup.style.display = paymentType === 'cash' ? 'flex' : 'none';
+    }
     if (paymentAmountLabel) {
-      paymentAmountLabel.textContent = paymentType === 'cash' ? 'Cash Tendered:' : 'GCash Amount:';
+      paymentAmountLabel.textContent = paymentType === 'cash' ? 'Cash Tendered:' : '';
     }
     if (cashTenderedEl) {
-      cashTenderedEl.placeholder = paymentType === 'cash'
-        ? 'Enter cash amount'
-        : 'Enter GCash amount received';
+      if (paymentType === 'cash') {
+        cashTenderedEl.value = '';
+        cashTenderedEl.removeAttribute('disabled');
+        cashTenderedEl.placeholder = 'Enter cash amount';
+      } else {
+        cashTenderedEl.value = '';
+        cashTenderedEl.setAttribute('disabled', 'disabled');
+        cashTenderedEl.placeholder = '';
+      }
     }
   }
 
@@ -406,12 +416,13 @@ document.addEventListener('DOMContentLoaded', function () {
     const paymentType = paymentTypeEl?.value || 'cash';
     const rawCash = cashTenderedEl?.value ?? '';
     const parsedCash = parseFloat(rawCash);
-    const cashTendered = isNaN(parsedCash) ? 0 : parsedCash;
-    const changeDue = paymentType === 'cash' ? cashTendered - total : 0;
+    const normalizedCashTendered = paymentType === 'cash'
+      ? (isNaN(parsedCash) ? 0 : parsedCash)
+      : total;
+    const changeDue = paymentType === 'cash' ? normalizedCashTendered - total : 0;
 
-    if ((paymentType === 'cash' || paymentType === 'gcash') && (isNaN(parsedCash) || cashTendered < total)) {
-      const label = paymentType === 'cash' ? 'cash' : 'GCash';
-      alert(`❌ ${label.charAt(0).toUpperCase() + label.slice(1)} payment must cover the total.`);
+    if (paymentType === 'cash' && (isNaN(parsedCash) || normalizedCashTendered < total)) {
+      alert('❌ Cash payment must cover the total.');
       return;
     }
 
@@ -429,7 +440,7 @@ document.addEventListener('DOMContentLoaded', function () {
         discount,
         total_amount: total,
         payment_type: paymentType,
-        cash_tendered: (paymentType === 'cash' || paymentType === 'gcash') ? cashTendered : 0,
+        cash_tendered: normalizedCashTendered,
         change_due: paymentType === 'cash' ? changeDue : 0,
         items: itemsPayload,
       };
@@ -468,7 +479,7 @@ document.addEventListener('DOMContentLoaded', function () {
         total,
         total_amount: total,
         payment_type: paymentType,
-        cash_tendered: (paymentType === 'cash' || paymentType === 'gcash') ? cashTendered : 0,
+        cash_tendered: normalizedCashTendered,
         change_due: paymentType === 'cash' ? changeDue : 0,
         items: cartSnapshot,
       });
@@ -493,7 +504,15 @@ document.addEventListener('DOMContentLoaded', function () {
     receiptModal.classList.add('hidden');
     checkoutBtn?.focus();
   });
-  printReceiptBtn?.addEventListener('click', () => window.print());
+  const enableReceiptPrintMode = () => document.body.classList.add('receipt-print');
+  const disableReceiptPrintMode = () => document.body.classList.remove('receipt-print');
+
+  window.addEventListener('afterprint', disableReceiptPrintMode);
+
+  printReceiptBtn?.addEventListener('click', () => {
+    enableReceiptPrintMode();
+    window.print();
+  });
   reprintBtn?.addEventListener('click', async () => {
     if (lastTransaction) {
       renderReceipt(lastTransaction);

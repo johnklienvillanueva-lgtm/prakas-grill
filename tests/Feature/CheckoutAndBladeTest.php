@@ -7,15 +7,13 @@ use App\Models\User;
 use App\Models\Menu;
 use Illuminate\Support\Facades\File;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use PHPUnit\Framework\Attributes\Test;
 
 class CheckoutAndBladeTest extends TestCase
 {
     use RefreshDatabase;
 
     /* 🧩 1. Full checkout happy path */
-    #[Test]
-    public function it_allows_an_authenticated_user_to_checkout(): void
+    public function test_allows_an_authenticated_user_to_checkout(): void
     {
         $user = User::factory()->create();
         $menu = Menu::factory()->create([
@@ -53,8 +51,7 @@ class CheckoutAndBladeTest extends TestCase
     }
 
     /* 🧩 2. Rollback on insufficient stock */
-    #[Test]
-    public function it_rolls_back_if_stock_is_insufficient(): void
+    public function test_rolls_back_if_stock_is_insufficient(): void
     {
         $user = User::factory()->create();
         $menu = Menu::factory()->create([
@@ -91,16 +88,14 @@ class CheckoutAndBladeTest extends TestCase
     }
 
     /* 🧩 3. Reject unauthenticated user */
-    #[Test]
-    public function it_rejects_checkout_when_not_authenticated(): void
+    public function test_rejects_checkout_when_not_authenticated(): void
     {
         $response = $this->postJson('/checkout', []);
         $response->assertStatus(401);
     }
 
     /* 🧩 4. Validation error for invalid payload */
-    #[Test]
-    public function it_returns_validation_errors_for_invalid_payload(): void
+    public function test_returns_validation_errors_for_invalid_payload(): void
     {
         $user = User::factory()->create();
 
@@ -116,8 +111,7 @@ class CheckoutAndBladeTest extends TestCase
     }
 
     /* 🧩 5. Blade compilation test (checks all .blade.php files) */
-    #[Test]
-    public function all_blade_views_compile_without_error(): void
+    public function test_all_blade_views_compile_without_error(): void
     {
         $views = File::allFiles(resource_path('views'));
 
