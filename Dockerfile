@@ -1,7 +1,11 @@
 # Use PHP 8.2 with Apache and Composer preinstalled
 FROM php:8.2-apache
 
-# Enable extensions required by Laravel
+# Install system dependencies required by PHP extensions
+RUN apt-get update && apt-get install -y \
+    git unzip zip libonig-dev libpng-dev libjpeg-dev libfreetype6-dev
+
+# Enable PHP extensions required by Laravel
 RUN docker-php-ext-install pdo pdo_mysql mbstring exif pcntl bcmath gd
 
 # Set working directory
@@ -11,8 +15,7 @@ WORKDIR /var/www/html
 COPY . .
 
 # Install Composer
-RUN apt-get update && apt-get install -y git unzip zip \
-    && php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');" \
+RUN php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');" \
     && php composer-setup.php --install-dir=/usr/local/bin --filename=composer \
     && composer install --no-dev --optimize-autoloader \
     && rm composer-setup.php
