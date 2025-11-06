@@ -472,6 +472,26 @@ main.container {
     padding: 0;
   }
 
+  body * {
+    visibility: hidden;
+  }
+
+  #receipt-modal,
+  #receipt-modal * {
+    visibility: visible;
+  }
+
+  main.container {
+    display: block;
+    margin: 0;
+    width: 100%;
+    padding: 0;
+  }
+
+  main.container > :not(#receipt-modal) {
+    display: none !important;
+  }
+
   .topbar, .nav, .sidebar, .btn, .modal-actions, #close-receipt {
     display: none !important;
   }
@@ -481,6 +501,8 @@ main.container {
     display: block;
     width: 100%;
     text-align: center;
+    position: static;
+    margin: 0 auto;
   }
 
   .receipt-header {

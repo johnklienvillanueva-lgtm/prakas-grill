@@ -5,6 +5,34 @@ const formatCurrency = value =>
     maximumFractionDigits: 2
   })}`;
 
+const escapeHtml = value =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const sanitizeUrl = value => {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.toLowerCase().startsWith('javascript:')) return null;
+  return trimmed;
+};
+
+const resolveImageUrl = value => {
+  const sanitized = sanitizeUrl(value);
+  if (!sanitized) return null;
+  try {
+    const url = new URL(sanitized, window.location.origin);
+    if (url.protocol === 'http:' || url.protocol === 'https:') return url.href;
+    if (url.origin === window.location.origin) return url.href;
+  } catch (err) {
+    if (sanitized.startsWith('/') && !/[\s"'()]/.test(sanitized)) return sanitized;
+  }
+  return null;
+};
+
 document.addEventListener('DOMContentLoaded', function () {
   const menuGrid = document.getElementById('menu-grid');
   const menuSearch = document.getElementById('menu-search');
@@ -93,18 +121,22 @@ document.addEventListener('DOMContentLoaded', function () {
     const changeDisplay = (isCash || isGcash) ? formatCurrency(changeDue) : '--';
 
     const itemsMarkup = items.length
-      ? items.map(item => `
+      ? items.map(item => {
+          const safeName = escapeHtml(item.name);
+          const qty = escapeHtml(item.quantity);
+          return `
             <div style="display:flex;justify-content:space-between">
-              <div>${item.name} x${item.quantity}</div>
+              <div>${safeName} x${qty}</div>
               <div>${formatCurrency(toNumber(item.subtotal))}</div>
-            </div>`).join('')
+            </div>`;
+        }).join('')
       : '<div style="text-align:center;color:var(--muted);padding:8px 0;">No items</div>';
 
-    const metaLine = [
-      transaction.code ? `Transaction: ${transaction.code}` : null,
-      transaction.cashier ? `Cashier: ${transaction.cashier}` : null,
-      createdAt ? createdAt.toLocaleString() : null,
-    ].filter(Boolean).join(' • ');
+    const metaSegments = [];
+    if (transaction.code) metaSegments.push(`Transaction: ${escapeHtml(transaction.code)}`);
+    if (transaction.cashier) metaSegments.push(`Cashier: ${escapeHtml(transaction.cashier)}`);
+    if (createdAt) metaSegments.push(escapeHtml(createdAt.toLocaleString()));
+    const metaLine = metaSegments.join(' • ');
 
     receiptEl.innerHTML = `
       <div class="receipt-header">
@@ -113,7 +145,7 @@ document.addEventListener('DOMContentLoaded', function () {
         </div>
         <h2>Prakas Grill</h2>
         <p>Mandaluyong City</p>
-        <p>${metaLine || createdAt.toLocaleString()}</p>
+        <p>${metaLine || escapeHtml(createdAt.toLocaleString())}</p>
         <hr>
       </div>
       <div class="receipt-body">
@@ -125,7 +157,7 @@ document.addEventListener('DOMContentLoaded', function () {
         <div style="display:flex;justify-content:space-between;font-weight:700"><div>Total</div><div>${formatCurrency(total)}</div></div>
         <div style="display:flex;justify-content:space-between"><div>Tendered</div><div>${tenderedDisplay}</div></div>
         <div style="display:flex;justify-content:space-between"><div>Change</div><div>${changeDisplay}</div></div>
-        <p style="margin-top:10px;text-align:center;">Payment Type: <strong>${paymentType}</strong></p>
+        <p style="margin-top:10px;text-align:center;">Payment Type: <strong>${escapeHtml(paymentType)}</strong></p>
       </div>
       <div class="receipt-footer">
         <hr>
@@ -191,25 +223,43 @@ document.addEventListener('DOMContentLoaded', function () {
         <div class="menu-card-image"><span></span></div>
         <div class="menu-card-body">
           <div class="menu-card-text">
-            <div class="title">${item.name}</div>
-            ${item.stock === 0 ? '<div class="badge">Out of stock</div>' : ''}
+            <div class="title"></div>
           </div>
-          <div class="price">${formatCurrency(item.price)}</div>
-          <div class="stock muted">Stock: ${item.stock}</div>
+          <div class="price"></div>
+          <div class="stock muted"></div>
         </div>
       `;
 
+      const titleEl = card.querySelector('.title');
+      if (titleEl) titleEl.textContent = item.name;
+
+      if (item.stock === 0) {
+        const badgeEl = document.createElement('div');
+        badgeEl.className = 'badge';
+        badgeEl.textContent = 'Out of stock';
+        card.querySelector('.menu-card-text')?.appendChild(badgeEl);
+      }
+
+      const priceEl = card.querySelector('.price');
+      if (priceEl) priceEl.textContent = formatCurrency(item.price);
+
+      const stockEl = card.querySelector('.stock');
+      if (stockEl) stockEl.textContent = `Stock: ${item.stock}`;
+
       const imageEl = card.querySelector('.menu-card-image');
-      const imageInitial = imageEl?.querySelector('span');
-      if (item.image_url) {
-        imageEl.style.backgroundImage = `url('${item.image_url}')`;
-        imageEl.classList.remove('fallback');
-        imageEl.classList.add('has-image');
-        if (imageInitial) imageInitial.textContent = '';
-      } else if (imageInitial) {
-        imageInitial.textContent = (item.name || '?').charAt(0).toUpperCase();
-        imageEl.classList.add('fallback');
-        imageEl.classList.remove('has-image');
+      if (imageEl) {
+        const imageInitial = imageEl.querySelector('span');
+        const safeImageUrl = resolveImageUrl(item.image_url);
+        if (safeImageUrl) {
+          imageEl.style.backgroundImage = `url("${safeImageUrl}")`;
+          imageEl.classList.remove('fallback');
+          imageEl.classList.add('has-image');
+          if (imageInitial) imageInitial.textContent = '';
+        } else if (imageInitial) {
+          imageInitial.textContent = (item.name || '?').charAt(0).toUpperCase();
+          imageEl.classList.add('fallback');
+          imageEl.classList.remove('has-image');
+        }
       }
       if (item.stock > 0) {
         card.addEventListener('click', () => addToCart(item.id, item.name, Number(item.price)));
@@ -244,21 +294,25 @@ document.addEventListener('DOMContentLoaded', function () {
       row.innerHTML = `
         <div class="cart-item-info">
           <div class="item-name"></div>
-          <div class="muted small">${formatCurrency(item.price)} each</div>
+          <div class="muted small"></div>
         </div>
         <div class="qty-controls">
           <button class="qty-dec" type="button">−</button>
-          <span>${item.qty}</span>
+          <span class="qty-value"></span>
           <button class="qty-inc" type="button">＋</button>
         </div>
       `;
       const nameEl = row.querySelector('.item-name');
+      const priceInfoEl = row.querySelector('.muted.small');
+      const qtyEl = row.querySelector('.qty-value');
       const decBtn = row.querySelector('.qty-dec');
       const incBtn = row.querySelector('.qty-inc');
       if (nameEl) {
         nameEl.textContent = item.name;
         nameEl.setAttribute('title', item.name);
       }
+      if (priceInfoEl) priceInfoEl.textContent = `${formatCurrency(item.price)} each`;
+      if (qtyEl) qtyEl.textContent = String(item.qty);
       decBtn?.setAttribute('aria-label', `Remove one ${item.name}`);
       incBtn?.setAttribute('aria-label', `Add one ${item.name}`);
 
