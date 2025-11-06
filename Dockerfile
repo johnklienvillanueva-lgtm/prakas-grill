@@ -6,7 +6,7 @@ FROM php:8.2-apache
 # ------------------------------------------------------------
 RUN apt-get update && apt-get install -y \
     git unzip zip libpq-dev libpng-dev libjpeg-dev libfreetype6-dev libonig-dev \
-    && docker-php-ext-install pdo pdo_pgsql mbstring exif pcntl bcmath gd
+    && docker-php-ext-install pdo pdo_pgsql pdo_mysql mbstring exif pcntl bcmath gd
 
 # ------------------------------------------------------------
 # 2. Set working directory
@@ -38,12 +38,6 @@ COPY ./public/.htaccess /var/www/html/public/.htaccess
 EXPOSE 80
 
 # ------------------------------------------------------------
-# 7. Start command (run-time cache rebuild + migrate)
+# 7. Start Apache (Laravel caches should be handled by deploy hooks)
 # ------------------------------------------------------------
-CMD php artisan config:clear \
-    && php artisan cache:clear \
-    && php artisan route:clear \
-    && php artisan view:clear \
-    && php artisan config:cache \
-    && php artisan migrate --force || true \
-    && php artisan serve --host=0.0.0.0 --port=80
+CMD ["apache2-foreground"]
