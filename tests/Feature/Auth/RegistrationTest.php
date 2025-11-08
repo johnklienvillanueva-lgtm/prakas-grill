@@ -25,7 +25,8 @@ class RegistrationTest extends TestCase
             'password_confirmation' => 'password',
         ]);
 
-        $this->assertAuthenticated();
-        $response->assertRedirect(route('pos'));
+        $this->assertGuest();
+        $response->assertRedirect(route('otp.verify.notice'));
+        $this->assertEquals('test@example.com', session('otp_pending_email'));
     }
 }
